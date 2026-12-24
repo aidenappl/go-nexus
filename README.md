@@ -16,6 +16,7 @@ stream. Errors are `*nexus.Error` with the API's stable `Code` and `Hint`.
 c := nexus.New(os.Getenv("NEXUS_TOKEN"))
 brief, err := c.BriefMarkdown(ctx, nexus.BriefOptions{Namespace: "appleby", Tags: []string{"repo:lattice-api"}})
 heads, err := c.Search(ctx, "ns:appleby is:ready tag:repo:lattice-api", 10)
+// heads[i].CloudAgents: false means "don't start it automatically" (true on older Nexus).
 err = c.Claim(ctx, "APL-142", 0)
 _, err = c.SetStatus(ctx, "APL-142", "review", "PR #88 open")
 err = c.Stream(ctx, "ns:appleby group:announce", lastSeq, func(ev nexus.Event, err error) { … })

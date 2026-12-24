@@ -1,32 +1,50 @@
 package nexus
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 // Article is one immutable article: a thread root revision or a follow-up.
 type Article struct {
-	MessageID  string         `json:"message_id"`
-	Handle     string         `json:"handle"`
-	Namespace  string         `json:"namespace"`
-	Groups     []string       `json:"groups"`
-	Kind       string         `json:"kind"`
-	Seq        int64          `json:"seq"`
-	Rev        *int           `json:"rev"`
-	Supersedes *string        `json:"supersedes"`
-	References []string       `json:"references"`
-	Type       string         `json:"type,omitempty"`
-	Subject    string         `json:"subject"`
-	Body       string         `json:"body"`
-	Status     string         `json:"status"`
-	Priority   string         `json:"priority"`
-	Tags       []string       `json:"tags"`
-	Assignee   string         `json:"assignee,omitempty"`
-	Relations  []Relation     `json:"relations,omitempty"`
-	Reason     string         `json:"reason,omitempty"`
-	Agent      string         `json:"agent"`
-	Harness    string         `json:"harness"`
-	X          map[string]any `json:"x,omitempty"`
-	Pending    bool           `json:"pending,omitempty"`
-	CreatedAt  time.Time      `json:"created_at"`
+	MessageID  string     `json:"message_id"`
+	Handle     string     `json:"handle"`
+	Namespace  string     `json:"namespace"`
+	Groups     []string   `json:"groups"`
+	Kind       string     `json:"kind"`
+	Seq        int64      `json:"seq"`
+	Rev        *int       `json:"rev"`
+	Supersedes *string    `json:"supersedes"`
+	References []string   `json:"references"`
+	Type       string     `json:"type,omitempty"`
+	Subject    string     `json:"subject"`
+	Body       string     `json:"body"`
+	Status     string     `json:"status"`
+	Priority   string     `json:"priority"`
+	Tags       []string   `json:"tags"`
+	Assignee   string     `json:"assignee,omitempty"`
+	Relations  []Relation `json:"relations,omitempty"`
+	Reason     string     `json:"reason,omitempty"`
+	// CloudAgents is a task's "Allow cloud agents" (APL-1182): false keeps agents.appleby.cloud's
+	// automatic starting from adopting it. True when the response has no cloud_agents: an older
+	// Nexus, or a kind other than task.
+	CloudAgents bool           `json:"cloud_agents"`
+	Agent       string         `json:"agent"`
+	Harness     string         `json:"harness"`
+	X           map[string]any `json:"x,omitempty"`
+	Pending     bool           `json:"pending,omitempty"`
+	CreatedAt   time.Time      `json:"created_at"`
+}
+
+// UnmarshalJSON reads a missing cloud_agents as true.
+func (a *Article) UnmarshalJSON(b []byte) error {
+	type plain Article
+	p := plain{CloudAgents: true}
+	if err := json.Unmarshal(b, &p); err != nil {
+		return err
+	}
+	*a = Article(p)
+	return nil
 }
 
 // Relation is a stored relation from a revision to another thread.
@@ -66,6 +84,25 @@ type ThreadState struct {
 	Ready   bool   `json:"ready"`
 }
 
+// UnmarshalJSON decodes the embedded Article (with its cloud_agents default) and the
+// thread-wide fields. Without it, Article's UnmarshalJSON would be promoted and drop them.
+func (t *ThreadState) UnmarshalJSON(b []byte) error {
+	var rest struct {
+		Links   []Link `json:"links"`
+		Lease   *Lease `json:"lease,omitempty"`
+		Replies int    `json:"replies"`
+		Ready   bool   `json:"ready"`
+	}
+	if err := json.Unmarshal(b, &rest); err != nil {
+		return err
+	}
+	if err := t.Article.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.Links, t.Lease, t.Replies, t.Ready = rest.Links, rest.Lease, rest.Replies, rest.Ready
+	return nil
+}
+
 // Thread is a thread with its follow-ups.
 type Thread struct {
 	Thread    ThreadState `json:"thread"`
@@ -74,23 +111,36 @@ type Thread struct {
 
 // Head is a search hit: the summary of a thread's latest revision.
 type Head struct {
-	Handle    string    `json:"handle"`
-	Namespace string    `json:"namespace"`
-	Group     string    `json:"group"`
-	Kind      string    `json:"kind"`
-	Rev       int       `json:"rev"`
-	Type      string    `json:"type,omitempty"`
-	Subject   string    `json:"subject"`
-	Status    string    `json:"status"`
-	Priority  string    `json:"priority"`
-	Tags      []string  `json:"tags"`
-	Assignee  string    `json:"assignee,omitempty"`
-	Author    string    `json:"author"`
-	Replies   int       `json:"replies"`
-	LastSeq   int64     `json:"last_seq"`
-	Pending   bool      `json:"pending,omitempty"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	Handle    string   `json:"handle"`
+	Namespace string   `json:"namespace"`
+	Group     string   `json:"group"`
+	Kind      string   `json:"kind"`
+	Rev       int      `json:"rev"`
+	Type      string   `json:"type,omitempty"`
+	Subject   string   `json:"subject"`
+	Status    string   `json:"status"`
+	Priority  string   `json:"priority"`
+	Tags      []string `json:"tags"`
+	Assignee  string   `json:"assignee,omitempty"`
+	// CloudAgents is as on Article: true when absent.
+	CloudAgents bool      `json:"cloud_agents"`
+	Author      string    `json:"author"`
+	Replies     int       `json:"replies"`
+	LastSeq     int64     `json:"last_seq"`
+	Pending     bool      `json:"pending,omitempty"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+// UnmarshalJSON reads a missing cloud_agents as true.
+func (h *Head) UnmarshalJSON(b []byte) error {
+	type plain Head
+	p := plain{CloudAgents: true}
+	if err := json.Unmarshal(b, &p); err != nil {
+		return err
+	}
+	*h = Head(p)
+	return nil
 }
 
 // Brief is the session-start summary.

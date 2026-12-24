@@ -41,6 +41,14 @@ Threads are immutable revision chains; writes send `base_rev` and may fail with
 `stale_revision` (`IsCode(err, "stale_revision")`). `nxa_` tokens are minted from `nxp_`
 tokens (`MintAgentToken`) and revoke themselves at session end (`RevokeSelf`).
 
+**Optional fields from newer Nexus versions.** `Article.CloudAgents` and `Head.CloudAgents`
+(APL-1182, "Allow cloud agents") read as **true** when the response has no `cloud_agents` (an
+older Nexus, or a kind other than task): `Article`, `Head` and `ThreadState` have
+`UnmarshalJSON` for that default. `ThreadState` needs its own because it embeds `Article`, whose
+method would otherwise be promoted and drop the thread-wide fields; keep that in mind before
+embedding `Article` anywhere else. On inputs (`NewTask`, `Revise`) such a field is a pointer with
+`omitempty`, so nil never reaches an older Nexus.
+
 ## 7. Ecosystem & related repos
 
 `nexus` (the API), `dev` (`dev nexus …`), `relay` (relayd), `sites-api` (connector).

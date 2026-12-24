@@ -107,6 +107,9 @@ type NewTask struct {
 	Tags      []string        `json:"tags,omitempty"`
 	Status    string          `json:"status,omitempty"`
 	Relations []RelationInput `json:"relations,omitempty"`
+	// CloudAgents sets "Allow cloud agents" (APL-1182); nil leaves it out, and Nexus defaults it
+	// to true. Only a Nexus with APL-1182 accepts it.
+	CloudAgents *bool `json:"cloud_agents,omitempty"`
 	// RejectDuplicates refuses (409 possible_duplicate) instead of warning in Meta.
 	RejectDuplicates bool `json:"reject_duplicates,omitempty"`
 }
@@ -158,6 +161,9 @@ type Revise struct {
 	Type            *string         `json:"type,omitempty"`
 	RelationsAdd    []RelationInput `json:"relations_add,omitempty"`
 	RelationsRemove []RelationInput `json:"relations_remove,omitempty"`
+	// CloudAgents changes a task's "Allow cloud agents"; nil leaves it unchanged (and out of the
+	// JSON, so an older Nexus never sees it).
+	CloudAgents *bool `json:"cloud_agents,omitempty"`
 }
 
 // ReviseThread writes a new revision. A racing writer gets an Error with code stale_revision.
