@@ -18,6 +18,7 @@ types.go    response types mirroring src/structs.rs in nexus
 api.go      endpoint methods
 stream.go   Stream: Last-Event-ID resume, skip seq <= last, reconnect on end/lagged/network
 nexus_test.go  httptest unit tests + TestLive (env-gated, against a real server)
+.github/workflows/test.yml  CI: the `test` job (gofmt, vet, race tests) on PRs and main
 ```
 
 ## 4. Running, building & testing
@@ -57,7 +58,9 @@ drops the outer type's other fields. Hold them as named fields, or give the oute
 
 ## 8. Operations
 
-A library; no deployment. Consumers pin a tag.
+A library; no deployment. Consumers pin a tag. **A tag needs a green `test` job on main**
+(`.github/workflows/test.yml`: gofmt, vet, race tests, GitHub-hosted): tags are permanent in Go's
+checksum database, so never tag a commit CI hasn't passed.
 
 ## 9. Rules & guardrails
 
@@ -77,8 +80,11 @@ Work for this repo is tracked in Nexus namespace `appleby`, tag `repo:go-nexus` 
 ## 10. Verification
 
 ```bash
-gofmt -l . && go vet ./... && go test ./...
+gofmt -l . && go vet ./... && go test -race -count=1 ./...
 ```
+
+CI runs the same three as the `test` job (`.github/workflows/test.yml`) on every PR and push to
+main.
 
 ## 11. Keeping this file updated
 

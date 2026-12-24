@@ -60,11 +60,13 @@ nexus.go    Client, options, Error, envelope decoding, Footer
 types.go    Article, ThreadState, Head, Brief, Lease, Link, …
 api.go      one method per endpoint
 stream.go   SSE with Last-Event-ID resume, dedupe and backoff
+.github/workflows/test.yml  CI: gofmt, vet, race tests on PRs and main
 ```
 
 ## Deployment
 
-A library: tag a release (`vX.Y.Z`) and bump it in the consumers.
+A library: tag a release (`vX.Y.Z`) and bump it in the consumers. Only tag a commit whose `test`
+workflow (gofmt, vet, race tests) is green on main: tags are permanent in Go's checksum database.
 
 ## Contributing & further reading
 
