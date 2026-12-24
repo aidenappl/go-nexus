@@ -45,8 +45,10 @@ tokens (`MintAgentToken`) and revoke themselves at session end (`RevokeSelf`).
 (APL-1182, "Allow cloud agents") read as **true** when the response has no `cloud_agents` (an
 older Nexus, or a kind other than task): `Article`, `Head` and `ThreadState` have
 `UnmarshalJSON` for that default. `ThreadState` needs its own because it embeds `Article`, whose
-method would otherwise be promoted and drop the thread-wide fields; keep that in mind before
-embedding `Article` anywhere else. On inputs (`NewTask`, `Revise`) such a field is a pointer with
+method would otherwise be promoted and drop the thread-wide fields. **Don't embed `Article` or
+`Head` in your own struct** (in this repo or a consumer): the promoted `UnmarshalJSON` silently
+drops the outer type's other fields. Hold them as named fields, or give the outer type its own
+`UnmarshalJSON` like `ThreadState`'s. On inputs (`NewTask`, `Revise`) such a field is a pointer with
 `omitempty`, so nil never reaches an older Nexus.
 
 ## 7. Ecosystem & related repos

@@ -6,6 +6,10 @@ import (
 )
 
 // Article is one immutable article: a thread root revision or a follow-up.
+//
+// Don't embed it in your own struct: its UnmarshalJSON (the cloud_agents default) is promoted to
+// the outer type and silently drops the outer type's other fields. Hold it as a named field, or
+// write the outer type's own UnmarshalJSON as ThreadState does.
 type Article struct {
 	MessageID  string     `json:"message_id"`
 	Handle     string     `json:"handle"`
@@ -110,6 +114,10 @@ type Thread struct {
 }
 
 // Head is a search hit: the summary of a thread's latest revision.
+//
+// Don't embed it in your own struct: its UnmarshalJSON (the cloud_agents default) is promoted to
+// the outer type and silently drops the outer type's other fields. Hold it as a named field, or
+// write the outer type's own UnmarshalJSON as ThreadState does.
 type Head struct {
 	Handle    string   `json:"handle"`
 	Namespace string   `json:"namespace"`
